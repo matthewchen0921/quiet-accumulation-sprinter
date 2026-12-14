@@ -19,8 +19,8 @@ without the price running away is the signal.
 
 - Stake: the harness cap (1% of real reserve) up to 0.12 SOL, minimum
   0.011 SOL so round trips clear the 0.01 SOL guardrail; one entry per coin.
-- Exits are mechanical: −8% stop loss, a trailing stop armed at +8% giving
-  back at most 5% from the peak, and a 200-slot time stop. No fixed
+- Exits are mechanical: −6% stop loss, a trailing stop armed at +6% giving
+  back at most 4% from the peak, and a 200-slot time stop. No fixed
   take-profit — winners are allowed to keep running.
 - A pace guard compares filled buys with elapsed slots and relaxes the entry
   filter in two smaller-stake tiers if the bot is behind the pace needed for

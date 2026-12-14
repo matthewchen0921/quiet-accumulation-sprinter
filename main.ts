@@ -8,8 +8,8 @@
 // quietly accumulated: over the last 60 slots at least 14 distinct buyers
 // brought in over 1 SOL net, yet the price barely moved (|change| < 5%).
 // Buyers arriving without the price running away is the entry; the exit is
-// mechanical — an 8% stop, a trailing stop armed at +8% that gives back at
-// most 5% from the peak, and a hard 200-slot time stop. No fixed take-profit:
+// mechanical — a 6% stop, a trailing stop armed at +6% that gives back at
+// most 4% from the peak, and a hard 200-slot time stop. No fixed take-profit:
 // the winners in this pocket are the ones that keep going.
 //
 // Sizing: stake is the harness cap (1% of real reserve) up to 0.12 SOL, never
@@ -38,9 +38,9 @@ const STAKE_CAP_SOL = 0.12;
 const STAKE_MIN_SOL = 0.011;
 
 // Exits.
-const STOP_LOSS = -0.08;
-const TRAIL_ARM = 0.08;
-const TRAIL_GIVEBACK = 0.05;
+const STOP_LOSS = -0.06;
+const TRAIL_ARM = 0.06;
+const TRAIL_GIVEBACK = 0.04;
 const MAX_HOLD_SLOTS = 200;
 
 interface FlowTrade {
@@ -96,7 +96,9 @@ await runBot({
           const spent = Number(fill.quote_lamports);
           const mint = mints.get(fill.mint);
           positions.set(fill.mint, {
-            entryPrice: tokens > 0 ? spent / tokens : (mint?.lastPrice ?? 0),
+            // spent includes the ~1.25% curve fee; strip it so returns are
+            // measured price-to-price, like the exit thresholds assume.
+            entryPrice: tokens > 0 ? (spent / tokens) * 0.9875 : (mint?.lastPrice ?? 0),
             entrySlot: fill.slot,
             peakPrice: mint?.lastPrice ?? 0,
             exitPending: false,
@@ -178,7 +180,7 @@ await runBot({
           side: 'sell',
           mint: mintId,
           token_amount: holding.token_amount,
-          max_slippage_bps: 5000,
+          max_slippage_bps: 10000,
         });
         pos.exitPending = true;
       }
@@ -257,7 +259,9 @@ await runBot({
       if (stake > cap) stake = cap;
       if (stake < BigInt(Math.round(STAKE_MIN_SOL * LAMPORTS))) continue;
       if (free < stake + tx) continue;
-      orders.push({ side: 'buy', mint: mintId, quote_lamports: stake, max_slippage_bps: 300 });
+      // Wide slippage: a tight cap rejects exactly the buys whose price is
+      // already moving our way during the latency slots.
+      orders.push({ side: 'buy', mint: mintId, quote_lamports: stake, max_slippage_bps: 10000 });
       entered.add(mintId);
       pendingBuys.add(mintId);
       free -= stake + tx;
